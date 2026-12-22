@@ -1,0 +1,302 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Weather App</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+}
+
+.container {
+    width: 100%;
+    max-width: 400px;
+    padding: 30px;
+    text-align: center;
+    color: white;
+    border-radius: 25px;
+    background: rgba(255,255,255,0.18);
+    backdrop-filter: blur(15px);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+}
+
+h1 {
+    margin-bottom: 10px;
+}
+
+.subtitle {
+    margin-bottom: 25px;
+    color: #eee;
+}
+
+.search-box {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+input {
+    width: 70%;
+    min-width: 0;
+    padding: 13px;
+    border: none;
+    border-radius: 10px;
+    outline: none;
+    font-size: 15px;
+}
+
+button {
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: white;
+    color: #604eaa;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.6;
+}
+
+.weather-icon {
+    width: 100px;
+    height: 100px;
+}
+
+.temperature {
+    font-size: 55px;
+    margin: 10px 0;
+}
+
+.condition {
+    font-size: 20px;
+    margin-bottom: 10px;
+}
+
+.location {
+    font-size: 17px;
+    margin-bottom: 8px;
+}
+
+.local-time {
+    font-size: 13px;
+    margin-bottom: 20px;
+}
+
+.details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.card {
+    padding: 17px 10px;
+    border-radius: 12px;
+    background: rgba(255,255,255,0.2);
+}
+
+.card p {
+    margin-bottom: 8px;
+}
+
+.card h3 {
+    font-size: 18px;
+}
+
+#message {
+    margin: 15px 0;
+}
+
+.hidden {
+    display: none;
+}
+
+.footer {
+    margin-top: 22px;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🌤️ Weather App</h1>
+    <p class="subtitle">Check the weather of your city</p>
+
+    <form class="search-box" id="weatherForm">
+        <input
+            type="text"
+            id="cityInput"
+            placeholder="Enter city name"
+            required
+        >
+        <button type="submit" id="searchBtn">Search</button>
+    </form>
+
+    <p id="message" class="hidden"></p>
+
+    <div id="weatherResult" class="hidden">
+
+        <img id="weatherIcon" class="weather-icon" alt="Weather icon">
+
+        <h2 id="temperature" class="temperature">--°C</h2>
+
+        <p id="condition" class="condition"></p>
+
+        <p id="location" class="location"></p>
+
+        <p id="localTime" class="local-time"></p>
+
+        <div class="details">
+
+            <div class="card">
+                <p>🤗 Feels Like</p>
+                <h3 id="feelsLike">--°C</h3>
+            </div>
+
+            <div class="card">
+                <p>💧 Humidity</p>
+                <h3 id="humidity">--%</h3>
+            </div>
+
+            <div class="card">
+                <p>💨 Wind Speed</p>
+                <h3 id="wind">-- km/h</h3>
+            </div>
+
+            <div class="card">
+                <p>☀️ UV Index</p>
+                <h3 id="uv">--</h3>
+            </div>
+
+        </div>
+    </div>
+
+    <p class="footer">Powered by WeatherAPI.com</p>
+
+</div>
+
+<script>
+
+// API KEY
+const API_KEY = "YOUR_WEATHERAPI_KEY";
+
+// Get HTML elements
+const form = document.getElementById("weatherForm");
+const cityInput = document.getElementById("cityInput");
+const result = document.getElementById("weatherResult");
+const message = document.getElementById("message");
+const searchBtn = document.getElementById("searchBtn");
+
+// Fetch weather data
+async function getWeather(city) {
+
+    const url = `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=${encodeURIComponent(city)}&aqi=yes`;
+
+    searchBtn.disabled = true;
+    searchBtn.textContent = "Loading...";
+
+    result.classList.add("hidden");
+    message.classList.remove("hidden");
+    message.textContent = "Loading weather...";
+
+    try {
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error?.message || "Weather not found!");
+        }
+
+        displayWeather(data);
+
+        message.classList.add("hidden");
+
+    } catch (error) {
+
+        message.textContent = error.message;
+        result.classList.add("hidden");
+
+    } finally {
+
+        searchBtn.disabled = false;
+        searchBtn.textContent = "Search";
+
+    }
+}
+
+// Display weather data
+function displayWeather(data) {
+
+    const location = data.location;
+    const current = data.current;
+
+    document.getElementById("temperature").textContent =
+        current.temp_c + "°C";
+
+    document.getElementById("condition").textContent =
+        current.condition.text;
+
+    document.getElementById("location").textContent =
+        location.name + ", " + location.country;
+
+    document.getElementById("localTime").textContent =
+        "Local Time: " + location.localtime;
+
+    document.getElementById("feelsLike").textContent =
+        current.feelslike_c + "°C";
+
+    document.getElementById("humidity").textContent =
+        current.humidity + "%";
+
+    document.getElementById("wind").textContent =
+        current.wind_kph + " km/h";
+
+    document.getElementById("uv").textContent =
+        current.uv;
+
+    document.getElementById("weatherIcon").src =
+        "https:" + current.condition.icon;
+
+    result.classList.remove("hidden");
+}
+
+// Search button event
+form.addEventListener("submit", function(event) {
+
+    event.preventDefault();
+
+    const city = cityInput.value.trim();
+
+    if (city) {
+        getWeather(city);
+    }
+
+});
+
+// Initial weather
+getWeather("London");
+
+</script>
+
+</body>
+</html>
